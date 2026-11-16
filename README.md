@@ -26,9 +26,17 @@ visual-hallucination-benchmark/
 ├── tools/
 │   ├── validate.py
 │   ├── merge.py
+│   ├── fill_bbox.py
 │   └── finalize.py
 └── .gitignore
 ```
 
+## Tools
 
+- `fill_bbox.py` fills missing true-statement boxes from COCO annotations.
+- `validate.py` checks the source data for errors.
+- `merge.py` validates and combines the team files.
+- `finalize.py` creates the numbered dataset in `final/`.
+
+Run `fill_bbox.py`, then `merge.py`, then `finalize.py`.
 
