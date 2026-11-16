@@ -27,13 +27,26 @@ visual-hallucination-benchmark/
 │   ├── validate.py
 │   ├── merge.py
 │   ├── fill_bbox.py
+│   ├── clean_export.py
 │   └── finalize.py
 └── .gitignore
 ```
 
+Run from the repo root, in this order:
+
+```
+python tools/clean_export.py <path to _annotations.coco.json> <CODE>
+python tools/fill_bbox.py
+python tools/validate.py
+python tools/merge.py
+python tools/finalize.py
+```
+
+
 ## Tools
 
 - `fill_bbox.py` fills missing true-statement boxes from COCO annotations.
+- `clean_export.py` cleans Roboflow COCO exports.
 - `validate.py` checks the source data for errors.
 - `merge.py` validates and combines the team files.
 - `finalize.py` creates the numbered dataset in `final/`.
