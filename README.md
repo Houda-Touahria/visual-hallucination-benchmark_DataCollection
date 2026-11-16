@@ -25,7 +25,10 @@ visual-hallucination-benchmark/
 ├── README.md
 ├── tools/
 │   ├── validate.py
-│   └── merge.py
+│   ├── merge.py
+│   └── finalize.py
 └── .gitignore
 ```
+
+
 

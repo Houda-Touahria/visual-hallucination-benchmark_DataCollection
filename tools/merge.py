@@ -1,3 +1,4 @@
+import csv
 import json
 from pathlib import Path
 
@@ -7,10 +8,29 @@ from validate import main as validate
 ROOT = Path(__file__).resolve().parent.parent
 ANNOTATIONS_DIR = ROOT / "annotations"
 OUTPUT_PATH = ANNOTATIONS_DIR / "merged.json"
+ALL_ANNOTATIONS_PATH = ROOT / "annotations_all.json"
+STATEMENTS_DIR = ROOT / "statements"
+STATEMENTS_OUTPUT_PATH = ROOT / "statements_all.csv"
 
 
 def main():
     if validate():
+        return 1
+
+    statement_files = sorted(STATEMENTS_DIR.glob("statements_*.csv"))
+    statement_fields = None
+    statements = []
+    try:
+        for statements_path in statement_files:
+            with statements_path.open(newline="", encoding="utf-8") as csv_file:
+                reader = csv.DictReader(csv_file)
+                if statement_fields is None:
+                    statement_fields = reader.fieldnames
+                elif reader.fieldnames != statement_fields:
+                    raise ValueError(f"Inconsistent columns in {statements_path.name}")
+                statements.extend(reader)
+    except (OSError, csv.Error, ValueError) as error:
+        print(f"Merge failed for statements: {error}")
         return 1
 
     merged_images = []
@@ -71,7 +91,16 @@ def main():
     with OUTPUT_PATH.open("w", encoding="utf-8") as json_file:
         json.dump(merged, json_file, indent=2)
         json_file.write("\n")
+    with ALL_ANNOTATIONS_PATH.open("w", encoding="utf-8") as json_file:
+        json.dump(merged, json_file, indent=2)
+        json_file.write("\n")
+    if statement_fields is not None:
+        with STATEMENTS_OUTPUT_PATH.open("w", newline="", encoding="utf-8") as csv_file:
+            writer = csv.DictWriter(csv_file, fieldnames=statement_fields)
+            writer.writeheader()
+            writer.writerows(statements)
     print(f"Merged COCO annotations: {OUTPUT_PATH.relative_to(ROOT)}")
+    print(f"Merged statements: {STATEMENTS_OUTPUT_PATH.relative_to(ROOT)}")
     return 0
 
 
