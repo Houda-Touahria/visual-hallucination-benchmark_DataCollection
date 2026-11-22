@@ -71,8 +71,21 @@ def load_boxes(path):
 
         # COCO coordinates can be fractional; the CSV uses whole pixels.
         bbox_text = ",".join(str(int(round(value))) for value in bbox)
-        boxes.setdefault((file_name, category_name), []).append(bbox_text)
-    return boxes
+        boxes.setdefault((file_name, category_name), []).append(
+            (bbox[2] * bbox[3], bbox_text)
+        )
+
+    selected_boxes = {}
+    for pair, candidates in boxes.items():
+        area, bbox_text = max(candidates, key=lambda candidate: candidate[0])
+        selected_boxes[pair] = [bbox_text]
+        if len(candidates) > 1:
+            print(
+                f"Warning: {path.name}: found {len(candidates)} boxes for "
+                f"image/object {pair!r}; using bbox {bbox_text} (area {area}).",
+                file=sys.stderr,
+            )
+    return selected_boxes
 
 
 def unused_box_problems(path, boxes, used_pairs):
@@ -110,9 +123,6 @@ def process_member(statements_path, annotations_path, force):
         return filled, replaced, [str(error)]
 
     changed = False
-    ambiguous_pairs = {
-        pair for pair, pair_boxes in boxes.items() if len(pair_boxes) > 1
-    }
     for line_number, row in enumerate(rows, start=2):
         label = (row.get("label") or "").strip()
         if label != "True":
@@ -127,8 +137,6 @@ def process_member(statements_path, annotations_path, force):
             )
             continue
         used_pairs.add(pair)
-        if pair in ambiguous_pairs:
-            continue
 
         existing_bbox = (row.get("bbox") or "").strip()
         if existing_bbox and not force:
@@ -139,12 +147,6 @@ def process_member(statements_path, annotations_path, force):
             replaced += 1
         else:
             filled += 1
-
-    for pair in sorted(ambiguous_pairs):
-        problems.append(
-            f"{annotations_path.name}: ambiguous image/object {pair!r}; "
-            f"boxes: {', '.join(boxes[pair])}."
-        )
 
     problems.extend(unused_box_problems(annotations_path, boxes, used_pairs))
 
