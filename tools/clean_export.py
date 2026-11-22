@@ -19,7 +19,7 @@ def restore_filename(file_name):
     return f"{match.group(1)}.{match.group(2)}"
 
 
-def clean_annotations(data):
+def clean_annotations(data, code):
     if not isinstance(data, dict):
         raise ValueError("COCO JSON must contain a JSON object.")
 
@@ -28,6 +28,7 @@ def clean_annotations(data):
             raise ValueError(f"COCO JSON must contain a {key} list.")
 
     filenames = set()
+    image_ids = set()
     for image in data["images"]:
         if not isinstance(image, dict) or not isinstance(image.get("file_name"), str):
             raise ValueError("COCO JSON contains an image without a valid file_name.")
@@ -35,6 +36,22 @@ def clean_annotations(data):
         if image["file_name"] in filenames:
             raise ValueError(f"Duplicate image filename after cleanup: {image['file_name']!r}.")
         filenames.add(image["file_name"])
+        if not isinstance(image.get("id"), int):
+            raise ValueError("COCO JSON contains an image without a valid id.")
+        image_ids.add(image["id"])
+
+    kept_images = [
+        image
+        for image in data["images"]
+        if image["file_name"].startswith(f"{code}_")
+    ]
+    skipped_images = len(data["images"]) - len(kept_images)
+    if not kept_images:
+        raise ValueError(
+            f"No images match code {code!r}; expected file names starting with {code + '_'!r}."
+        )
+
+    kept_image_ids = {image["id"] for image in kept_images}
 
     category_ids = set()
     for category in data["categories"]:
@@ -43,22 +60,33 @@ def clean_annotations(data):
         category_ids.add(category["id"])
 
     used_category_ids = set()
+    kept_annotations = []
     for annotation in data["annotations"]:
         if not isinstance(annotation, dict) or not isinstance(
             annotation.get("category_id"), int
         ):
             raise ValueError("COCO JSON contains an annotation without a valid category_id.")
+        if not isinstance(annotation.get("image_id"), int):
+            raise ValueError("COCO JSON contains an annotation without a valid image_id.")
+        if annotation["image_id"] not in image_ids:
+            raise ValueError(
+                f"Annotation references unknown image id {annotation['image_id']}."
+            )
         category_id = annotation["category_id"]
         if category_id not in category_ids:
             raise ValueError(f"Annotation references unknown category id {category_id}.")
-        used_category_ids.add(category_id)
+        if annotation["image_id"] in kept_image_ids:
+            kept_annotations.append(annotation)
+            used_category_ids.add(category_id)
 
     data["categories"] = [
         category
         for category in data["categories"]
         if category["id"] in used_category_ids
     ]
-    return data
+    data["images"] = kept_images
+    data["annotations"] = kept_annotations
+    return data, skipped_images
 
 
 def main():
@@ -74,7 +102,7 @@ def main():
 
     try:
         with args.export.open(encoding="utf-8") as json_file:
-            data = clean_annotations(json.load(json_file))
+            data, skipped_images = clean_annotations(json.load(json_file), args.code)
 
         output_path = ROOT / "annotations" / f"annotations_{args.code}.json"
         output_path.parent.mkdir(parents=True, exist_ok=True)
@@ -98,6 +126,7 @@ def main():
         box_counts[category_id] = box_counts.get(category_id, 0) + 1
 
     print(f"Images: {len(data['images'])}")
+    print(f"Images from other members skipped: {skipped_images}")
     print(f"Annotations: {len(data['annotations'])}")
     print("Boxes per category:")
     for category_id, name in category_names.items():
