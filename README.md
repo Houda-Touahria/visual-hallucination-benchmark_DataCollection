@@ -46,10 +46,22 @@ python tools/finalize.py
 ## Tools
 
 - `fill_bbox.py` fills missing true-statement boxes from COCO annotations.
+- `preview_bboxes.py` creates an HTML view to inspect CSV boxes and COCO boxes beside the images.
 - `clean_export.py` cleans Roboflow COCO exports.
 - `validate.py` checks the source data for errors.
 - `merge.py` validates and combines the team files.
 - `finalize.py` creates the numbered dataset in `final/`.
 
 Run `fill_bbox.py`, then `merge.py`, then `finalize.py`.
+
+For images containing multiple objects of the same class, add an optional
+`bbox_index` column to the statements CSV. Set it to `1`, `2`, and so on for
+the matching Roboflow boxes in annotation-ID order. Set `bbox_index` to `all`
+for a statement such as "There are chairs": the code stores each matching chair
+as a separate box, separated by semicolons. For example:
+`120,200,80,190;410,180,75,200`. Preview the result with:
+
+```
+python tools/preview_bboxes.py BH --open
+```
 

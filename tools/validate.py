@@ -50,6 +50,17 @@ def main():
                 true_count += 1
                 if not bbox:
                     errors.append(f"{statements_path.name}:{line_number}: True statement must have a bbox.")
+                if "bbox_index" in row:
+                    bbox_index = row["bbox_index"].strip()
+                    if bbox_index:
+                        try:
+                            if bbox_index.lower() != "all" and int(bbox_index) < 1:
+                                raise ValueError
+                        except ValueError:
+                            errors.append(
+                                f"{statements_path.name}:{line_number}: "
+                                "bbox_index must be a positive integer."
+                            )
             else:
                 false_count += 1
                 if bbox:

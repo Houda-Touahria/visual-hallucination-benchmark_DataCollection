@@ -72,27 +72,23 @@ def load_boxes(path):
         # COCO coordinates can be fractional; the CSV uses whole pixels.
         bbox_text = ",".join(str(int(round(value))) for value in bbox)
         boxes.setdefault((file_name, category_name), []).append(
-            (bbox[2] * bbox[3], bbox_text)
+            (bbox[2] * bbox[3], bbox_text, annotation.get("id"))
+        )
+    for candidates in boxes.values():
+        candidates.sort(
+            key=lambda candidate: (
+                candidate[2] if isinstance(candidate[2], int) else 0,
+            )
         )
 
-    selected_boxes = {}
-    for pair, candidates in boxes.items():
-        area, bbox_text = max(candidates, key=lambda candidate: candidate[0])
-        selected_boxes[pair] = [bbox_text]
-        if len(candidates) > 1:
-            print(
-                f"Warning: {path.name}: found {len(candidates)} boxes for "
-                f"image/object {pair!r}; using bbox {bbox_text} (area {area}).",
-                file=sys.stderr,
-            )
-    return selected_boxes
+    return boxes
 
 
 def unused_box_problems(path, boxes, used_pairs):
     problems = []
     for pair, pair_boxes in sorted(boxes.items()):
         if pair not in used_pairs:
-            for bbox in pair_boxes:
+            for _, bbox, _ in pair_boxes:
                 problems.append(
                     f"{path.name}: unused box for image/object {pair!r}: {bbox}."
                 )
@@ -129,8 +125,8 @@ def process_member(statements_path, annotations_path, force):
             continue
 
         pair = ((row.get("image_id") or "").strip(), (row.get("object") or "").strip())
-        matches = boxes.get(pair, [])
-        if not matches:
+        candidates = boxes.get(pair, [])
+        if not candidates:
             problems.append(
                 f"{statements_path.name}:{line_number}: no matching box for "
                 f"image/object {pair!r}."
@@ -141,7 +137,47 @@ def process_member(statements_path, annotations_path, force):
         existing_bbox = (row.get("bbox") or "").strip()
         if existing_bbox and not force:
             continue
-        row["bbox"] = matches[0]
+
+        index_text = (row.get("bbox_index") or "").strip()
+        if index_text.lower() == "all":
+            selected_boxes = []
+            for _, bbox_text, _ in candidates:
+                selected_boxes.append(bbox_text)
+            selected_bbox = ";".join(selected_boxes)
+        elif index_text:
+            try:
+                index = int(index_text)
+            except ValueError:
+                problems.append(
+                    f"{statements_path.name}:{line_number}: bbox_index must be "
+                    "a positive integer."
+                )
+                continue
+            if index < 1:
+                problems.append(
+                    f"{statements_path.name}:{line_number}: bbox_index must be "
+                    "a positive integer."
+                )
+                continue
+            if index > len(candidates):
+                problems.append(
+                    f"{statements_path.name}:{line_number}: bbox_index {index} "
+                    f"is out of range; found {len(candidates)} box(es) for "
+                    f"image/object {pair!r}."
+                )
+                continue
+            selected_bbox = candidates[index - 1][1]
+        else:
+            _, selected_bbox, _ = max(candidates, key=lambda candidate: candidate[0])
+            if len(candidates) > 1:
+                problems.append(
+                    f"{statements_path.name}:{line_number}: found "
+                    f"{len(candidates)} boxes for image/object {pair!r}; "
+                    f"using bbox {selected_bbox} (largest). Add bbox_index "
+                    "to select a specific instance."
+                )
+
+        row["bbox"] = selected_bbox
         changed = True
         if existing_bbox:
             replaced += 1
