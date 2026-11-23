@@ -13,6 +13,15 @@ STATEMENTS_DIR = ROOT / "statements"
 STATEMENTS_OUTPUT_PATH = ROOT / "statements_all.csv"
 
 
+def normalize_label(value):
+    value = (value or "").strip().lower()
+    if value == "true":
+        return "True"
+    if value == "false":
+        return "False"
+    return None
+
+
 def main():
     if validate():
         return 1
@@ -22,13 +31,18 @@ def main():
     statements = []
     try:
         for statements_path in statement_files:
-            with statements_path.open(newline="", encoding="utf-8") as csv_file:
+            with statements_path.open(newline="", encoding="utf-8-sig") as csv_file:
                 reader = csv.DictReader(csv_file)
                 if statement_fields is None:
                     statement_fields = reader.fieldnames
                 elif reader.fieldnames != statement_fields:
                     raise ValueError(f"Inconsistent columns in {statements_path.name}")
-                statements.extend(reader)
+                for row in reader:
+                    if "label" in row:
+                        row["label"] = normalize_label(row["label"]) or row["label"]
+                    if "verifier_label" in row:
+                        verifier_label = normalize_label(row["verifier_label"])
+                        row["verifier_label"] = verifier_label or ""
     except (OSError, csv.Error, ValueError) as error:
         print(f"Merge failed for statements: {error}")
         return 1
@@ -95,7 +109,7 @@ def main():
         json.dump(merged, json_file, indent=2)
         json_file.write("\n")
     if statement_fields is not None:
-        with STATEMENTS_OUTPUT_PATH.open("w", newline="", encoding="utf-8") as csv_file:
+        with STATEMENTS_OUTPUT_PATH.open("w", newline="", encoding="utf-8-sig") as csv_file:
             writer = csv.DictWriter(csv_file, fieldnames=statement_fields)
             writer.writeheader()
             writer.writerows(statements)

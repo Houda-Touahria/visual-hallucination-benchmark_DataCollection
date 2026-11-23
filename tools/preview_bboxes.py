@@ -67,22 +67,21 @@ def preview_member(code, open_browser):
     coco_boxes = load_annotations(annotations_path)
     csv_boxes = {}
     image_names = set()
-    with statements_path.open(newline="", encoding="utf-8") as csv_file:
+    with statements_path.open(newline="", encoding="utf-8-sig") as csv_file:
         for row in csv.DictReader(csv_file):
             image_name = (row.get("image_id") or "").strip()
             if not image_name:
                 continue
             image_names.add(image_name)
-            if (row.get("label") or "").strip() == "True":
-                bbox_text = (row.get("bbox") or "").strip()
-                if bbox_text:
-                    csv_boxes.setdefault(image_name, []).append(
-                        (
-                            (row.get("object") or "").strip(),
-                            bbox_text,
-                            (row.get("bbox_index") or "").strip(),
-                        )
+            bbox_text = (row.get("bbox") or "").strip()
+            if bbox_text:
+                csv_boxes.setdefault(image_name, []).append(
+                    (
+                        (row.get("object") or "").strip(),
+                        bbox_text,
+                        (row.get("bbox_index") or "").strip(),
                     )
+                )
 
     cards = []
     for image_name in sorted(image_names):
@@ -171,7 +170,7 @@ body {{ font-family: sans-serif; margin: 20px; background: #f3f3f3; }}
 <h1>Bbox preview: {html.escape(code)}</h1>
 <div class="legend">
 <span class="swatch coco-swatch"></span>COCO annotation
-<span class="swatch csv-swatch"></span>CSV True-row bbox
+<span class="swatch csv-swatch"></span>CSV bbox
 </div>
 {"".join(cards)}
 </body>
@@ -187,7 +186,7 @@ body {{ font-family: sans-serif; margin: 20px; background: #f3f3f3; }}
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Preview CSV True bboxes and COCO annotations.")
+    parser = argparse.ArgumentParser(description="Preview CSV bboxes and COCO annotations.")
     parser.add_argument("code", nargs="?", help="Member code, for example BH")
     parser.add_argument("--open", action="store_true", dest="open_browser", help="Open previews in a browser.")
     args = parser.parse_args()

@@ -9,6 +9,15 @@ STATEMENTS_DIR = ROOT / "statements"
 ANNOTATIONS_DIR = ROOT / "annotations"
 
 
+def normalize_label(value):
+    value = (value or "").strip().lower()
+    if value == "true":
+        return "True"
+    if value == "false":
+        return "False"
+    return None
+
+
 def main():
     errors = []
     image_files = {
@@ -26,14 +35,16 @@ def main():
 
     for statements_path in sorted(STATEMENTS_DIR.glob("statements_*.csv")):
         team_code = statements_path.stem[len("statements_"):]
-        with statements_path.open(newline="", encoding="utf-8") as csv_file:
+        with statements_path.open(newline="", encoding="utf-8-sig") as csv_file:
             rows = list(csv.DictReader(csv_file))
         statement_count += len(rows)
 
         for line_number, row in enumerate(rows, start=2):
             image_id = row["image_id"].strip()
-            label = row["label"].strip()
-            verifier_label = row["verifier_label"].strip()
+            raw_label = (row["label"] or "").strip()
+            label = normalize_label(raw_label) or raw_label
+            raw_verifier_label = (row["verifier_label"] or "").strip()
+            verifier_label = normalize_label(raw_verifier_label)
             bbox = row["bbox"].strip()
             image_key = (team_code, image_id)
             used_images.add(image_key)
@@ -63,8 +74,6 @@ def main():
                             )
             else:
                 false_count += 1
-                if bbox:
-                    errors.append(f"{statements_path.name}:{line_number}: False statement must not have a bbox.")
 
             if row["difficulty"].strip() not in {"Easy", "Medium", "Hard"}:
                 errors.append(
@@ -77,7 +86,7 @@ def main():
                 )
 
             # Unverified rows are excluded from the agreement calculation.
-            if verifier_label:
+            if raw_verifier_label:
                 if verifier_label not in {"True", "False"}:
                     errors.append(
                         f"{statements_path.name}:{line_number}: "

@@ -15,6 +15,15 @@ OUTPUT_DIR = ROOT / "final"
 SHUFFLE_SEED = 42
 
 
+def normalize_label(value):
+    value = (value or "").strip().lower()
+    if value == "true":
+        return "True"
+    if value == "false":
+        return "False"
+    return None
+
+
 def collect_images(shuffle):
     images = sorted(
         (
@@ -36,12 +45,18 @@ def collect_images(shuffle):
 
 
 def read_inputs(mapping):
-    with STATEMENTS_PATH.open(newline="", encoding="utf-8") as csv_file:
+    with STATEMENTS_PATH.open(newline="", encoding="utf-8-sig") as csv_file:
         reader = csv.DictReader(csv_file)
         if not reader.fieldnames or "image_id" not in reader.fieldnames:
             raise ValueError(f"{STATEMENTS_PATH.name} must contain an image_id column.")
         statement_fields = reader.fieldnames
         statements = list(reader)
+    for row in statements:
+        if "label" in row:
+            row["label"] = normalize_label(row["label"]) or row["label"]
+        if "verifier_label" in row:
+            verifier_label = normalize_label(row["verifier_label"])
+            row["verifier_label"] = verifier_label or ""
 
     for row_number, row in enumerate(statements, start=2):
         image_name = (row.get("image_id") or "").strip()
@@ -115,7 +130,7 @@ def write_outputs(images, mapping, statement_fields, statements, annotations, pn
         writer.writerows((image.name, mapping[image.name]) for image in images)
 
     with (OUTPUT_DIR / "statements.csv").open(
-        "w", newline="", encoding="utf-8"
+        "w", newline="", encoding="utf-8-sig"
     ) as csv_file:
         writer = csv.DictWriter(csv_file, fieldnames=statement_fields)
         writer.writeheader()

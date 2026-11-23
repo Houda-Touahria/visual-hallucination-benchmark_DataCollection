@@ -1,16 +1,17 @@
-image_id,statement,object,label,bbox,bbox_index,difficulty,ambiguity,annotator,verifier_label,notes
+﻿image_id,statement,object,label,bbox,bbox_index,difficulty,ambiguity,annotator,verifier_label,notes
 BH_001.jpg,There is a boy figurine in a blue sweater.,figurine,True,"193,335,127,405",,Easy,No,BH,,
 BH_001.jpg,There is a glass dome.,glass dome,True,"358,1038,226,241;154,1041,209,238;0,1046,144,233",all,Medium,No,BH,,cropped at bottom edge
 BH_001.jpg,There is a teddy bear.,teddy bear,False,,,Medium,No,BH,,plausible in a gift shop
 BH_002.jpg,There is a perfume bottle.,perfume bottle,True,"268,260,388,211",,Easy,No,BH,,
-BH_002.jpg,There is a pair of sunglasses.,sunglasses,True,"147,318,208,271;459,37,86,44;330,46,102,67",all,Medium,No,BH,,small and at the top edge
+BH_002.jpg,There is a pair of sunglasses.,sunglasses,True,"147,318,208,271;328,35,228,74",all,Medium,No,BH,,small and at the top edge
 BH_002.jpg,There is a cup.,cup,False,,,Medium,No,BH,,plausible on an outdoor table
 BH_003.jpg,There is a handbag.,handbag,True,"15,390,329,342",,Easy,No,BH,,
 BH_003.jpg,There is a pair of scissors.,scissors,True,"446,732,163,45",,Medium,No,BH,,partly occluded by the red container
 BH_003.jpg,There is a keyboard.,keyboard,False,,,Medium,No,BH,,monitor visible but no keyboard
 BH_004.jpg,There is a red door.,door,True,"618,178,341,1101;0,419,183,397",all,Easy,No,BH,,
-BH_004.jpg,There is a potted plant.,potted plant,True,"114,50,277,637;144,726,278,468",all,Easy,No,BH,,
+BH_004.jpg,There is a potted plant.,potted plant,True,"83,45,339,1149",all,Easy,No,BH,,
 BH_004.jpg,There is a bicycle.,bicycle,False,,,Medium,No,BH,,plausible outdoors
 BH_005.jpg,There is a laptop.,laptop,True,"0,529,510,572",,Easy,No,BH,,
 BH_005.jpg,There is a picture frame.,picture frame,True,"525,281,388,370",,Medium,No,BH,,on the shelf and tilted
 BH_005.jpg,There is a coffee mug.,coffee mug,False,,,Medium,No,BH,,plausible on a desk
+BH_006.jpg,The coffee mug is empty,coffee mug,False,"0,1221,253,317",,Easy,No,BH,,

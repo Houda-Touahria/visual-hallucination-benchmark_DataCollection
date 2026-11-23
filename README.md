@@ -45,7 +45,7 @@ python tools/finalize.py
 
 ## Tools
 
-- `fill_bbox.py` fills missing true-statement boxes from COCO annotations.
+- `fill_bbox.py` fills missing boxes for true and false statements from matching COCO annotations, and reports rows without matching boxes.
 - `preview_bboxes.py` creates an HTML view to inspect CSV boxes and COCO boxes beside the images.
 - `clean_export.py` cleans Roboflow COCO exports.
 - `validate.py` checks the source data for errors.
