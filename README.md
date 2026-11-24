@@ -54,14 +54,21 @@ python tools/finalize.py
 
 Run `fill_bbox.py`, then `merge.py`, then `finalize.py`.
 
-For images containing multiple objects of the same class, add an optional
-`bbox_index` column to the statements CSV. Set it to `1`, `2`, and so on for
-the matching Roboflow boxes in annotation-ID order. Set `bbox_index` to `all`
-for a statement such as "There are chairs": the code stores each matching chair
-as a separate box, separated by semicolons. For example:
+For each statement, `fill_bbox.py` uses all COCO boxes matching its image and
+object by default, in annotation-ID order. It stores each box separately,
+separated by semicolons. To select a single instance instead, add an optional
+`bbox_index` column to the statements CSV and set it to `1`, `2`, and so on.
+Set `bbox_index` to `all` to explicitly include every matching box. For example:
 `120,200,80,190;410,180,75,200`. Preview the result with:
 
 ```
 python tools/preview_bboxes.py BH --open
+```
+
+Existing bboxes are left unchanged by default. To recalculate them using the
+current annotations and `bbox_index` values, run:
+
+```
+python tools/fill_bbox.py --force
 ```
 

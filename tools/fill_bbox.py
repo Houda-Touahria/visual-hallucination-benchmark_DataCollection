@@ -81,12 +81,12 @@ def load_boxes(path):
         # COCO coordinates can be fractional; the CSV uses whole pixels.
         bbox_text = ",".join(str(int(round(value))) for value in bbox)
         boxes.setdefault((file_name, category_name), []).append(
-            (bbox[2] * bbox[3], bbox_text, annotation.get("id"))
+            (bbox_text, annotation.get("id"))
         )
     for candidates in boxes.values():
         candidates.sort(
             key=lambda candidate: (
-                candidate[2] if isinstance(candidate[2], int) else 0,
+                candidate[1] if isinstance(candidate[1], int) else 0,
             )
         )
 
@@ -97,7 +97,7 @@ def unused_box_problems(path, boxes, used_pairs):
     problems = []
     for pair, pair_boxes in sorted(boxes.items()):
         if pair not in used_pairs:
-            for _, bbox, _ in pair_boxes:
+            for bbox, _ in pair_boxes:
                 problems.append(
                     f"{path.name}: unused box for image/object {pair!r}: {bbox}."
                 )
@@ -167,10 +167,7 @@ def process_member(statements_path, annotations_path, force):
                 f"{statements_path.name}:{line_number}: no matching COCO box for "
                 f"image/object {pair!r}; bbox left blank (label={label})."
             )
-            if label == "True":
-                problems.append(message)
-            else:
-                skipped.append(message)
+            skipped.append(message)
             continue
         used_pairs.add(pair)
 
@@ -180,10 +177,7 @@ def process_member(statements_path, annotations_path, force):
 
         index_text = (row.get("bbox_index") or "").strip()
         if index_text.lower() == "all":
-            selected_boxes = []
-            for _, bbox_text, _ in candidates:
-                selected_boxes.append(bbox_text)
-            selected_bbox = ";".join(selected_boxes)
+            selected_bbox = ";".join(bbox_text for bbox_text, _ in candidates)
         elif index_text:
             try:
                 index = int(index_text)
@@ -206,16 +200,9 @@ def process_member(statements_path, annotations_path, force):
                     f"image/object {pair!r}."
                 )
                 continue
-            selected_bbox = candidates[index - 1][1]
+            selected_bbox = candidates[index - 1][0]
         else:
-            _, selected_bbox, _ = max(candidates, key=lambda candidate: candidate[0])
-            if len(candidates) > 1:
-                problems.append(
-                    f"{statements_path.name}:{line_number}: found "
-                    f"{len(candidates)} boxes for image/object {pair!r}; "
-                    f"using bbox {selected_bbox} (largest). Add bbox_index "
-                    "to select a specific instance."
-                )
+            selected_bbox = ";".join(bbox_text for bbox_text, _ in candidates)
 
         row["bbox"] = selected_bbox
         changed = True

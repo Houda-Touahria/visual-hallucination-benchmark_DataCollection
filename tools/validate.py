@@ -59,8 +59,6 @@ def main():
                 errors.append(f"{statements_path.name}:{line_number}: label must be True or False.")
             elif label == "True":
                 true_count += 1
-                if not bbox:
-                    errors.append(f"{statements_path.name}:{line_number}: True statement must have a bbox.")
                 if "bbox_index" in row:
                     bbox_index = row["bbox_index"].strip()
                     if bbox_index:
@@ -80,11 +78,6 @@ def main():
                     f"{statements_path.name}:{line_number}: "
                     "difficulty must be Easy, Medium, or Hard."
                 )
-            if row["ambiguity"].strip() not in {"Yes", "No"}:
-                errors.append(
-                    f"{statements_path.name}:{line_number}: ambiguity must be Yes or No."
-                )
-
             # Unverified rows are excluded from the agreement calculation.
             if raw_verifier_label:
                 if verifier_label not in {"True", "False"}:

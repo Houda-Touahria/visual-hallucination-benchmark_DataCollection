@@ -1,1 +1,1 @@
-image_id,statement,object,label,bbox,bbox_index,difficulty,ambiguity,annotator,verifier_label,notes
+image_id,statement,object,label,bbox,bbox_index,difficulty,annotator,verifier_label
